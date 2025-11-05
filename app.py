@@ -3,7 +3,7 @@ import streamlit as st
 from cbr_parser import load_cbr_data  
 
 #Заголовок приложения
-st.title("Конвертер валют по данным ЦБ РФ)")
+st.title("Конвертер валют по данным ЦБ РФ")
 
 # 1. Загружаем данные с сайта ЦБ
 try:
