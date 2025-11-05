@@ -1,44 +1,44 @@
-import requests
-import pandas as pd
-from bs4 import BeautifulSoup
-from datetime import date
+
+import requests                  
+import pandas as pd              
+from bs4 import BeautifulSoup    
+from datetime import date        
 
 def load_cbr_data():
-    """Загружает таблицу курсов валют с сайта ЦБ и сохраняет её в CSV."""
+    # 1. Загружаем страницу с курсами валют
     url = "https://www.cbr.ru/currency_base/daily/"
     response = requests.get(url)
-    response.encoding = "utf-8"
 
-    if response.status_code != 200:
-        raise Exception(f"Ошибка при загрузке страницы: {response.status_code}")
+    #  2. Парсим HTML и находим таблицу
+    soup = BeautifulSoup(response.text, "html.parser")  # Разбираем HTML
+    table = soup.find("table", class_="data")           # Ищем таблицу по классу "data"
 
-    soup = BeautifulSoup(response.text, "html.parser")
-    table = soup.find("table", class_="data")
-
-    # Извлекаем заголовки таблицы (их сейчас 6)
+    #  3. Извлекаем заголовки таблицы (названия столбцов)
     headers = [th.text.strip() for th in table.find_all("th")]
 
-    # Извлекаем все строки
+    #  4. Извлекаем строки с данными
     rows = []
-    for tr in table.find_all("tr")[1:]:
-        cells = [td.text.strip() for td in tr.find_all("td")]
-        if cells:
-            rows.append(cells)
+    for tr in table.find_all("tr")[1:]:                 
+        cells = [td.text.strip() for td in tr.find_all("td")]  # Достаём текст ячеек
+        if cells:                                       # Если строка не пустая
+            rows.append(cells)                          # Добавляем её в список строк
 
+    # 5. Создаём DataFrame из строк и заголовков
     df = pd.DataFrame(rows, columns=headers)
 
-    # Добавляем рубль вручную (его нет в таблице)
-    rub_row = pd.DataFrame([["643", "RUB", "1", "Российский рубль", "1,0000"]],
-                           columns=headers)
-    df = pd.concat([df, rub_row], ignore_index=True)
+    # 6. Добавляем рубль вручную (его нет в таблице ЦБ)
+    # Формат строки: [Цифровой код, Буквенный код, Единиц, Валюта, Курс]
+    rub_row = pd.DataFrame([["643", "RUB", "1", "Российский рубль", "1,0000"]], columns=headers)
+    df = pd.concat([df, rub_row], ignore_index=True)    # Добавляем строку рубля в таблицу
 
-    # Преобразуем числовые поля
-    df["Единиц"] = df["Единиц"].astype(int)
-    df["Курс"] = df["Курс"].str.replace(",", ".").astype(float)
+    #7. Преобразуем нужные столбцы к числам
+    df["Единиц"] = df["Единиц"].astype(int)             
+    df["Курс"] = df["Курс"].str.replace(",", ".").astype(float)  
 
-    # Сохраняем в CSV
-    filename = f"currency_rates_{date.today()}.csv"
-    df.to_csv(filename, index=False, encoding="utf-8-sig")
+    #8. Сохраняем итоговую таблицу в CSV-файл
+    filename = f"currency_rates_{date.today()}.csv"      
+    df.to_csv(filename, index=False, encoding="utf-8-sig")  
 
-    print(f"✅ Данные успешно сохранены в файл {filename}")
-    return df
+    #9. Выводим подтверждение и возвращаем DataFrame
+    print(f"--- Данные успешно сохранены в файл ---{filename}")
+    return df  
